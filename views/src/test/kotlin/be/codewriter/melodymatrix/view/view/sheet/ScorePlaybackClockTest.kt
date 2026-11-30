@@ -1,6 +1,7 @@
 package be.codewriter.melodymatrix.view.view.sheet
 
 import be.codewriter.melodymatrix.view.event.PlaybackPositionEvent
+import be.codewriter.melodymatrix.view.event.ScoreTimePoint
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -60,5 +61,16 @@ class ScorePlaybackClockTest {
         clock.onPlay(startMs = 1_000, durationMs = 1_000)
         // Four quarters played in 2 s: 500 ms per quarter.
         assertEquals(2.0, clock.quartersAt(1_000), 1e-9)
+    }
+
+    @Test
+    fun `the cursor reaches a snapped note when it was played, not when it was written`() {
+        // The second note was played at 130 ms but written at quarter 1 (600 ms at 100 bpm).
+        val map = listOf(ScoreTimePoint(0.0, 0.0), ScoreTimePoint(130.0, 1.0), ScoreTimePoint(700.0, 2.0))
+        val position = PlaybackPositionEvent(songPositionMs = 0, wallClockMs = 0, speed = 1.0, durationMs = 60_000)
+        assertEquals(1.0, ScorePlaybackClock.scoreQuarters(position, 130, 0, 600.0, map), 1e-9)
+        assertEquals(1.5, ScorePlaybackClock.scoreQuarters(position, 415, 0, 600.0, map), 1e-9)
+        assertEquals(2.5, ScorePlaybackClock.scoreQuarters(position, 1_000, 0, 600.0, map), 1e-9, "after the last note: constant tempo")
+        assertEquals(-0.5, ScorePlaybackClock.scoreQuarters(position, 0, 300, 600.0, map), 1e-9, "before the first note")
     }
 }

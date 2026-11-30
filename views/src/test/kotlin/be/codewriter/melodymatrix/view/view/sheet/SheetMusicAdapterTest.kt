@@ -271,4 +271,22 @@ class SheetMusicAdapterTest {
         val result = SheetMusicAdapter.playEventsToScore(events, bpm = 120)
         assertFalse(result.elementByPlayEvent.containsKey(events[0]))
     }
+
+    @Test
+    fun `a held bass note does not delay the notes that follow it`() {
+        // 120 bpm: a quarter is 500 ms. The bass C is still held when the D starts at quarter 2 and the E at quarter 3.
+        val events = listOf(
+            PlayEvent(Note.C2, 0L, Duration.ofMillis(3_000), 90),
+            PlayEvent(Note.D2, 1_000L, Duration.ofMillis(3_000), 90),
+            PlayEvent(Note.E2, 1_500L, Duration.ofMillis(250), 90)
+        )
+        val score = SheetMusicAdapter.playEventsToScore(events, bpm = 120, startTimeUnit = java.util.concurrent.TimeUnit.MILLISECONDS)
+        val timing = com.sheetmusic4j.core.model.MeasureTiming.of(score.score.parts().first().measures().first())
+        fun onsetOf(note: Note): Double = timing.elements()
+            .first { it.element() is SmNote && (it.element() as SmNote).pitch().toMidiNumber() == note.byteValue }
+            .onset().toDouble()
+        assertEquals(0.0, onsetOf(Note.C2))
+        assertEquals(2.0, onsetOf(Note.D2))
+        assertEquals(3.0, onsetOf(Note.E2))
+    }
 }

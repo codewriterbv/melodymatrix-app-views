@@ -2,6 +2,7 @@ package be.codewriter.melodymatrix.view.view.sheet
 
 import be.codewriter.melodymatrix.view.definition.Note
 import be.codewriter.melodymatrix.view.event.PlayEvent
+import be.codewriter.melodymatrix.view.event.ScoreTimePoint
 import com.sheetmusic4j.core.model.Attributes
 import com.sheetmusic4j.core.model.Chord
 import com.sheetmusic4j.core.model.Clef
@@ -67,7 +68,9 @@ object SheetMusicAdapter {
     data class RecordingScore(
         val score: Score,
         val elementByPlayEvent: Map<PlayEvent, MusicElement>,
-        val bpm: Int
+        val bpm: Int,
+        /** When the written onsets were actually played, in ms since the first note; empty for an empty score. */
+        val timeMap: List<ScoreTimePoint> = emptyList()
     )
 
     /**
@@ -376,7 +379,25 @@ object SheetMusicAdapter {
 
         val part = Part.builder("P1").name("Piano").measures(measures).build()
         val score = Score.builder().addPart(part).build()
-        return RecordingScore(score, elementByPlayEvent, bpm)
+        return RecordingScore(score, elementByPlayEvent, bpm, timeMapOf(slots, startMs, onsetScale))
+    }
+
+    /**
+     * The played time of every written onset: the mean of the real onsets that were snapped to it. The
+     * result is increasing in both values, as a cursor needs to interpolate it.
+     */
+    private fun timeMapOf(slots: List<Slot>, startMs: Long, onsetScale: Double): List<ScoreTimePoint> {
+        val points = ArrayList<ScoreTimePoint>()
+        var lastMs = Double.NEGATIVE_INFINITY
+        slots.groupBy { it.onsetQuarters }.toSortedMap().forEach { (quarters, atOnset) ->
+            val events = atOnset.flatMap { it.events }
+            val ms = events.map { (it.startTime - startMs) / onsetScale }.average().coerceAtLeast(lastMs)
+            if (ms > lastMs) {
+                points.add(ScoreTimePoint(ms, quarters))
+                lastMs = ms
+            }
+        }
+        return points
     }
 
     private fun appendStaffElements(
@@ -391,12 +412,17 @@ object SheetMusicAdapter {
         val ordered = slots.sortedBy { it.onsetQuarters }
 
         var cursor = measureStart
-        for (slot in ordered) {
+        for ((index, slot) in ordered.withIndex()) {
             val start = slot.onsetQuarters.coerceAtLeast(measureStart)
             if (start > cursor) {
                 addRest(measureBuilder, start - cursor, staff)
             }
-            val end = (slot.onsetQuarters + slot.durationQuarters).coerceAtMost(measureEnd)
+            // A staff is one sequence of elements and every element starts where the previous one ends. A note that is
+            // still held when the next one starts (a sustained bass note, legato) must therefore be cut off at that
+            // next onset: otherwise all following notes of the measure are placed too late (the cursor, the highlights
+            // and the reveal of the score then no longer match the sound).
+            val nextOnset = ordered.getOrNull(index + 1)?.onsetQuarters ?: measureEnd
+            val end = (slot.onsetQuarters + slot.durationQuarters).coerceAtMost(measureEnd).coerceAtMost(nextOnset)
             val duration = (end - start).coerceAtLeast(0.25)
             val element = buildSlotElement(slot, duration, staff)
             for (evt in slot.events) {

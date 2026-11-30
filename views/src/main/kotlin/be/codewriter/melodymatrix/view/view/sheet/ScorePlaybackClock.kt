@@ -1,6 +1,7 @@
 package be.codewriter.melodymatrix.view.view.sheet
 
 import be.codewriter.melodymatrix.view.event.PlaybackPositionEvent
+import be.codewriter.melodymatrix.view.event.ScoreTimePoint
 
 /**
  * Works out where in a score (in quarter notes) the playback is at any wall-clock moment.
@@ -41,6 +42,19 @@ class ScorePlaybackClock {
     /** Milliseconds per quarter of the loaded score at the recording's own tempo. */
     private var songMsPerQuarter: Double = 60_000.0 / SheetMusicAdapter.DEFAULT_BPM
 
+    /**
+     * When the written onsets of a score derived from the notes were played, in ms since the first note
+     * (see [ScoreTimePoint]); empty: one constant tempo. Replaces the constant tempo of [msPerQuarter] and
+     * [songMsPerQuarter], which is up to tens of ms off from the real note times because of the quantization.
+     */
+    private var timeMap: List<ScoreTimePoint> = emptyList()
+
+    /**
+     * Same map for a score engraved from the PLAY events of the playback itself, in wall-clock ms since the
+     * first note: used while no [loadScore] was done.
+     */
+    var playbackTimeMap: List<ScoreTimePoint> = emptyList()
+
     /** Onset (quarters) of the first and end of the last sounding note of the loaded score. */
     private var firstOnset: Double = 0.0
     private var lastEnd: Double = 0.0
@@ -53,8 +67,15 @@ class ScorePlaybackClock {
      * A score was loaded: [firstOnset] and [lastEnd] (quarters) bound its sounding notes,
      * [bpm] is its tempo when known and [songOffsetMs] the song position of its first beat.
      */
-    fun loadScore(firstOnset: Double, lastEnd: Double, bpm: Int?, songOffsetMs: Long) {
+    fun loadScore(
+        firstOnset: Double,
+        lastEnd: Double,
+        bpm: Int?,
+        songOffsetMs: Long,
+        timeMap: List<ScoreTimePoint> = emptyList()
+    ) {
         hasScore = true
+        this.timeMap = timeMap
         this.firstOnset = firstOnset
         this.lastEnd = lastEnd
         bpm?.let { msPerQuarter = 60_000.0 / it.coerceAtLeast(1) }
@@ -66,6 +87,7 @@ class ScorePlaybackClock {
     /** Forget the loaded score (the timeline and position stay). */
     fun clearScore() {
         hasScore = false
+        timeMap = emptyList()
     }
 
     /**
@@ -103,16 +125,20 @@ class ScorePlaybackClock {
         timelineStartMs = 0L
         timelineEndMs = 0L
         position = null
+        playbackTimeMap = emptyList()
     }
 
     /** Position in the score, in quarter notes, at wall-clock time [nowMs]; never negative. */
     fun quartersAt(nowMs: Long): Double {
         val current = position
         if (hasScore && current != null) {
-            return scoreQuarters(current, nowMs, songOffsetMs, songMsPerQuarter).coerceAtLeast(0.0)
+            return scoreQuarters(current, nowMs, songOffsetMs, songMsPerQuarter, timeMap).coerceAtLeast(0.0)
         }
         val elapsedMs = nowMs - timelineStartMs
         if (elapsedMs <= 0) return 0.0
+        if (!hasScore && playbackTimeMap.isNotEmpty()) {
+            return quartersAtMs(playbackTimeMap, elapsedMs.toDouble(), msPerQuarter).coerceAtLeast(0.0)
+        }
         return (if (hasScore) firstOnset else 0.0) + elapsedMs / msPerQuarter
     }
 
@@ -135,7 +161,33 @@ class ScorePlaybackClock {
             position: PlaybackPositionEvent,
             nowMs: Long,
             songOffsetMs: Long,
-            songMsPerQuarter: Double
-        ): Double = (position.songPositionAt(nowMs) - songOffsetMs) / songMsPerQuarter
+            songMsPerQuarter: Double,
+            timeMap: List<ScoreTimePoint> = emptyList()
+        ): Double {
+            val songMs = position.songPositionAt(nowMs) - songOffsetMs
+            return if (timeMap.isEmpty()) songMs / songMsPerQuarter else quartersAtMs(timeMap, songMs, songMsPerQuarter)
+        }
+
+        /**
+         * Position in quarters at [ms] since the first note, interpolated between the played onsets of
+         * [timeMap] so every note is reached exactly when it sounds; before the first and after the last
+         * onset the constant tempo [msPerQuarter] continues.
+         */
+        fun quartersAtMs(timeMap: List<ScoreTimePoint>, ms: Double, msPerQuarter: Double): Double {
+            val first = timeMap.first()
+            if (ms <= first.songMs) return first.quarters + (ms - first.songMs) / msPerQuarter
+            val last = timeMap.last()
+            if (ms >= last.songMs) return last.quarters + (ms - last.songMs) / msPerQuarter
+            var low = 0
+            var high = timeMap.lastIndex
+            while (high - low > 1) {
+                val mid = (low + high) ushr 1
+                if (timeMap[mid].songMs <= ms) low = mid else high = mid
+            }
+            val a = timeMap[low]
+            val b = timeMap[high]
+            val span = b.songMs - a.songMs
+            return if (span <= 0) b.quarters else a.quarters + (ms - a.songMs) / span * (b.quarters - a.quarters)
+        }
     }
 }

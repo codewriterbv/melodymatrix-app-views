@@ -17,6 +17,7 @@ import be.codewriter.melodymatrix.view.view.MmxView
 import be.codewriter.melodymatrix.view.view.MmxViewMetadata
 import be.codewriter.melodymatrix.view.view.sheet.ScoreFollower
 import be.codewriter.melodymatrix.view.view.sheet.ScorePlaybackClock
+import be.codewriter.melodymatrix.view.view.sheet.SheetMusicAdapter
 import be.codewriter.melodymatrix.view.view.sheet.SheetDisplayMode
 import be.codewriter.melodymatrix.view.component.MmxToolbar
 import be.codewriter.melodymatrix.view.view.sheet.SheetSettingsPane
@@ -94,6 +95,17 @@ class SheetMusicView(settings: SettingHelper? = null) : MmxView() {
 
     private val pendingByMidi = HashMap<Int, PendingNote>()
     private val captured = mutableListOf<PlayEvent>()
+
+    /**
+     * PLAY events (start time in wall-clock ms) of a recording that is playing without a [loadedScore]
+     * (e.g. when this view was opened after the recording was loaded, so it missed the [ScoreLoadedEvent]).
+     * They arrive as a burst before the first note sounds, so the whole score is known up front and shown
+     * as a full score with a cursor, not built note by note from the MIDI events.
+     */
+    private val playbackEvents = mutableListOf<PlayEvent>()
+
+    /** True while the score is engraved from [playbackEvents]; live MIDI notes are then not captured. */
+    private var playbackDerived = false
 
     /**
      * When non-null, [refreshScore] renders this pre-built score verbatim instead of
@@ -237,7 +249,19 @@ class SheetMusicView(settings: SettingHelper? = null) : MmxView() {
                 val play = event as? PlayEvent ?: return
                 if (play.note == Note.UNDEFINED) return
                 Platform.runLater {
-                    clock.onPlay(play.startTime / 1_000_000L, play.duration.toMillis())
+                    val startMs = play.startTime / 1_000_000L
+                    val first = clock.onPlay(startMs, play.duration.toMillis())
+                    if (loadedScore == null) {
+                        if (first) {
+                            // Notes captured live before this are from an earlier session; the recording is authoritative
+                            playbackEvents.clear()
+                            captured.clear()
+                            pendingByMidi.clear()
+                        }
+                        playbackEvents.add(play.copy(startTime = startMs))
+                        playbackDerived = true
+                        scheduleRebuild()
+                    }
                     followIfLoaded()
                 }
             }
@@ -259,6 +283,8 @@ class SheetMusicView(settings: SettingHelper? = null) : MmxView() {
 
     private fun showLoadedScore(event: ScoreLoadedEvent) {
         loadedScore = event.score
+        playbackDerived = false
+        playbackEvents.clear()
         captured.clear()
         pendingByMidi.clear()
         event.bpm?.let { bpm.set(it) }
@@ -269,7 +295,8 @@ class SheetMusicView(settings: SettingHelper? = null) : MmxView() {
             firstOnset = anchors.firstOrNull()?.onsetQuarters() ?: 0.0,
             lastEnd = anchors.maxOfOrNull { it.endQuarters() } ?: 0.0,
             bpm = event.bpm,
-            songOffsetMs = event.songOffsetMs
+            songOffsetMs = event.songOffsetMs,
+            timeMap = event.timeMap
         )
         followIfLoaded()
         updatePlayback()
@@ -277,13 +304,16 @@ class SheetMusicView(settings: SettingHelper? = null) : MmxView() {
 
     /** Starts the cursor when a loaded score is being played. */
     private fun followIfLoaded() {
-        if (!disposed && loadedScore != null && clock.following) {
+        if (!disposed && (loadedScore != null || playbackDerived) && clock.following) {
             cursorAnimation.start()
         }
     }
 
     private fun stopFollowing() {
         cursorAnimation.stop()
+        // The engraved score stays on screen, as a full score without cursor
+        playbackDerived = false
+        playbackEvents.clear()
         clock.reset()
         updatePlayback()
     }
@@ -293,7 +323,7 @@ class SheetMusicView(settings: SettingHelper? = null) : MmxView() {
      * the playback position. A live capture shows everything without a cursor.
      */
     private fun updatePlayback() {
-        if (loadedScore == null) {
+        if (loadedScore == null && !playbackDerived) {
             sheet.cursorVisibleProperty().set(false)
             sheet.revealTimeProperty().set(Double.POSITIVE_INFINITY)
             clearSounding()
@@ -330,7 +360,7 @@ class SheetMusicView(settings: SettingHelper? = null) : MmxView() {
         // When a full score has been loaded from a file, live MIDI events during
         // playback must not mutate the displayed sheet — the score is the source of
         // truth until the user clears it.
-        if (loadedScore != null) return
+        if (loadedScore != null || playbackDerived) return
         val midiNumber = midi.note.byteValue
         // `midi.timestamp` is emitted in nanoseconds when the event comes from recorded
         // playback (see DataLine) but in milliseconds for live/test input; using the JVM
@@ -382,6 +412,19 @@ class SheetMusicView(settings: SettingHelper? = null) : MmxView() {
             sheet.setScore(preloaded)
             return
         }
+        if (playbackDerived && playbackEvents.isNotEmpty()) {
+            // Zero-based ms timestamps keep the quantization stable across sessions
+            val originMs = playbackEvents.minOf { it.startTime }
+            val result = SheetMusicAdapter.playEventsToScore(
+                playbackEvents.map { it.copy(startTime = it.startTime - originMs) },
+                bpm = SheetMusicAdapter.DEFAULT_BPM
+            )
+            clearSounding() // the rebuild replaces the elements
+            sheet.setScore(result.score)
+            clock.msPerQuarter = 60_000.0 / result.bpm.coerceAtLeast(1)
+            clock.playbackTimeMap = result.timeMap
+            return
+        }
         val score = SheetMusicBuilder.buildLiveScore(
             playEvents = captured.toList(),
             bpm = bpm.get(),
@@ -396,6 +439,8 @@ class SheetMusicView(settings: SettingHelper? = null) : MmxView() {
         captured.clear()
         pendingByMidi.clear()
         loadedScore = null
+        playbackDerived = false
+        playbackEvents.clear()
         clock.clearScore()
         cursorAnimation.stop()
         refreshScore()

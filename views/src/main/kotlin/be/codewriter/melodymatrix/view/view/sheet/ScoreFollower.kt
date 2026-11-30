@@ -196,7 +196,8 @@ class ScoreFollower(private val target: Target) {
             firstOnset = anchors.firstOrNull()?.onsetQuarters() ?: 0.0,
             lastEnd = anchors.maxOfOrNull { it.endQuarters() } ?: 0.0,
             bpm = event.bpm,
-            songOffsetMs = event.songOffsetMs
+            songOffsetMs = event.songOffsetMs,
+            timeMap = event.timeMap
         )
         if (clock.following) {
             startCursor()
@@ -358,6 +359,7 @@ class ScoreFollower(private val target: Target) {
 
         target.showScore(result.score)
         clock.msPerQuarter = 60_000.0 / result.bpm.coerceAtLeast(1)
+        clock.playbackTimeMap = result.timeMap
         startCursor()
 
         // Re-apply the sounding highlights to the new elements: the rebuild replaced them.
