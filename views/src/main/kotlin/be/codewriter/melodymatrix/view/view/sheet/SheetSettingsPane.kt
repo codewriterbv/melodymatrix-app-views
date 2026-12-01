@@ -148,7 +148,7 @@ class SheetSettingsPane(
             setOnAction {
                 val configurator = SheetConfigurator(bundle)
                 dialog.entries.forEach { it(configurator) }
-                configurator.toDialog(title(), scene?.window).showAndWait()
+                configurator.showDialog(title(), scene?.window, this)
             }
         })
         return dialog

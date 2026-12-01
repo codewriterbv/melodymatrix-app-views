@@ -40,7 +40,7 @@ object MmxToolbar {
     }
 
     /**
-     * A button that opens a modal settings dialog, like the buttons of "Piano with effects". The button and the
+     * A button that opens a settings dialog (not modal: the app stays usable), like the buttons of "Piano with effects". The button and the
      * dialog title are the i18n key [titleKey] of [bundle]; [form] builds the dialog content each time it opens
      * (an [MmxSettingsForm] or any other configurator); [owner] gives the window the dialog belongs to.
      */
@@ -51,7 +51,7 @@ object MmxToolbar {
         form: () -> BaseConfigurator
     ): Button = Button().apply {
         textProperty().bind(I18n.binding(bundle, titleKey))
-        setOnAction { form().toDialog(I18n.get(bundle, titleKey), owner()).showAndWait() }
+        setOnAction { form().showDialog(I18n.get(bundle, titleKey), owner(), this) }
         toolbarHeight()
     }
 

@@ -31,10 +31,11 @@ import javafx.scene.paint.Stop
  */
 class RidgeLineChartPlayedNotes : ChartBase(), ChartVisualizer {
 
+    // Never use Double.MAX_VALUE as a preferred size: expanded into the large area, the ridges were asked for
+    // a height of Integer.MAX_VALUE and JavaFX failed to render with "Illegal texture dimensions".
     private val chartBox: VBox = VBox().apply {
-        prefHeight = Double.MAX_VALUE
-        prefWidth = Double.MAX_VALUE
         minHeight = 0.0
+        minWidth = 0.0
         //style = "-fx-border-color: black; -fx-border-width: 2px; -fx-border-style: solid; -fx-border-radius: 5px;"
     }
 
@@ -79,9 +80,12 @@ class RidgeLineChartPlayedNotes : ChartBase(), ChartVisualizer {
                 // The last note sits at x = size - 1: with size as the bound the ridge stopped short of the right edge
                 upperBoundX = xySeries.items.size - 1.0
                 upperBoundY = MIN_RANGE
-                prefWidth = Double.MAX_VALUE
+                minWidth = 0.0
+                prefWidth = 100.0
+                maxWidth = Double.MAX_VALUE
                 // Fill the height of the row, like the other charts fill the area they are expanded into
                 minHeight = 0.0
+                prefHeight = 10.0
                 maxHeight = Double.MAX_VALUE
                 //style = "-fx-border-color: red; -fx-border-width: 2px; -fx-border-style: solid; -fx-border-radius: 5px;"
                 HBox.setHgrow(this, Priority.ALWAYS)
@@ -90,9 +94,9 @@ class RidgeLineChartPlayedNotes : ChartBase(), ChartVisualizer {
             ridgePanes.add(ridgeLineChart)
             chartBox.children.add(HBox().apply {
                 alignment = Pos.CENTER_LEFT
-                prefWidth = Double.MAX_VALUE
                 // Every octave gets an equal share of the height when the chart is enlarged
                 minHeight = 0.0
+                prefHeight = 10.0
                 maxHeight = Double.MAX_VALUE
                 VBox.setVgrow(this, Priority.ALWAYS)
                 //style =

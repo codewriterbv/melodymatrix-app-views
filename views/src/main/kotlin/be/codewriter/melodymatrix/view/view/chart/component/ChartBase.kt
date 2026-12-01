@@ -22,14 +22,12 @@ open class ChartBase : Pane() {
      * Lays out the child chart node to fill the full available area inside the pane's insets.
      */
     override fun layoutChildren() {
-        left = snappedLeftInset()
-        right = snappedRightInset()
-        top = snappedTopInset()
-        bottom = snappedBottomInset()
-
-        chart?.resizeRelocate(left, top, width - right - left, height - bottom - top)
-
-        //super.layoutChildren()
+        chart?.resizeRelocate(
+            snappedLeftInset(),
+            snappedTopInset(),
+            width - snappedRightInset() - snappedLeftInset(),
+            height - snappedBottomInset() - snappedTopInset()
+        )
     }
 
     /**
@@ -40,7 +38,6 @@ open class ChartBase : Pane() {
     fun addChart(chart: Node) {
         this.chart = chart
         children.add(chart)
-        //chart.resizeRelocate(left, top, width - right, height - bottom)
     }
 
     /**
@@ -51,12 +48,5 @@ open class ChartBase : Pane() {
     fun addRadarChart(chart: YChart<ValueChartItem>?) {
         this.chart = chart
         children.add(chart)
-    }
-
-    companion object {
-        var left: Double = 0.0
-        var right: Double = 0.0
-        var top: Double = 0.0
-        var bottom: Double = 0.0
     }
 }

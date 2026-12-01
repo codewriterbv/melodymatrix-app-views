@@ -2,6 +2,7 @@ package be.codewriter.melodymatrix.view.view.chart.component
 
 import be.codewriter.melodymatrix.view.definition.Note
 import javafx.application.Platform
+import javafx.beans.value.ObservableStringValue
 import javafx.scene.chart.BarChart
 import javafx.scene.chart.CategoryAxis
 import javafx.scene.chart.NumberAxis
@@ -18,7 +19,7 @@ import javafx.scene.chart.XYChart
  * @see ChartBase
  * @see ChartVisualizer
  */
-class BarChartPlayedNotes : ChartBase(), ChartVisualizer {
+class BarChartPlayedNotes(countLabel: ObservableStringValue) : ChartBase(), ChartVisualizer {
 
     private val xyChartMainNotes: XYChart.Series<String, Number> = XYChart.Series()
 
@@ -32,10 +33,12 @@ class BarChartPlayedNotes : ChartBase(), ChartVisualizer {
 
         val xAxis = CategoryAxis()
         val yAxis = NumberAxis()
-        yAxis.label = "Number of times"
+        yAxis.labelProperty().bind(countLabel)
 
         addChart(BarChart(xAxis, yAxis).apply {
             isLegendVisible = false
+            // The default tick labels are barely readable on the dark background
+            style = "-fx-tick-label-fill: -color-fg-default;"
             data.addAll(xyChartMainNotes)
         })
     }

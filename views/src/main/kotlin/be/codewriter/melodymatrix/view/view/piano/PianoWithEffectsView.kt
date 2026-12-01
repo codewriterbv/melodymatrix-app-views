@@ -270,7 +270,7 @@ class PianoWithEffectsView(
     }
 
     private fun openSettingsModal(title: String, content: BaseConfigurator) {
-        content.toDialog(title, holder.scene?.window).showAndWait()
+        content.showDialog(title, holder.scene?.window, holder)
     }
 
 

@@ -2,10 +2,12 @@ package be.codewriter.melodymatrix.view.view.piano.configurator
 
 import atlantafx.base.controls.ToggleSwitch
 import be.codewriter.melodymatrix.view.i18n.BundleRef
+import be.codewriter.melodymatrix.view.view.OnScreenTracker
 import be.codewriter.melodymatrix.view.i18n.I18n
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.beans.binding.StringBinding
+import javafx.beans.value.ChangeListener
 import javafx.beans.property.BooleanProperty
 import javafx.geometry.Insets
 import javafx.geometry.Pos
@@ -18,6 +20,7 @@ import javafx.scene.layout.BorderPane
 import javafx.scene.layout.HBox
 import javafx.scene.layout.VBox
 import javafx.stage.Modality
+import javafx.stage.Screen
 import javafx.stage.Stage
 import javafx.stage.StageStyle
 import javafx.stage.Window
@@ -39,6 +42,9 @@ open class BaseConfigurator(
 
     companion object {
         private const val HEADER_TOP_INSET = 30.0
+
+        /** Top-left corner of the settings dialog that was closed last (screen coordinates), shared by all views. */
+        private var lastDialogPosition: Pair<Double, Double>? = null
 
         /** Bundle for all piano configurator strings. */
         internal val pianoBundle: BundleRef = I18n.registerBundle("i18n/view/piano")
@@ -215,13 +221,39 @@ open class BaseConfigurator(
         }
     }
 
-    /** Creates a modal dialog window for this configurator with a reliable native titlebar close. */
+    /**
+     * Shows this configurator as a settings dialog without blocking the app. A second call for the same [anchor]
+     * and [title] (for example a double click on the button) brings the open dialog to the front instead of
+     * opening another. The dialog closes by itself when [anchor] leaves the screen (tab hidden or closed), so it
+     * never keeps editing a view that is no longer visible.
+     */
+    fun showDialog(title: String, owner: Window?, anchor: Node) {
+        val key = "mmx.settings.dialog.$title"
+        (anchor.properties[key] as? Stage)?.takeIf { it.isShowing }?.let {
+            it.toFront()
+            it.requestFocus()
+            return
+        }
+        val stage = toDialog(title, owner)
+        val tracker = OnScreenTracker(anchor)
+        val closeWhenHidden = ChangeListener<Boolean> { _, _, showing -> if (!showing) stage.close() }
+        tracker.showing.addListener(closeWhenHidden)
+        anchor.properties[key] = stage
+        stage.setOnHidden {
+            anchor.properties.remove(key)
+            tracker.showing.removeListener(closeWhenHidden)
+            tracker.dispose()
+        }
+        stage.show()
+    }
+
+    /** Creates a dialog window for this configurator (not modal, see [showDialog]) with a reliable native titlebar close. */
     fun toDialog(title: String, owner: Window?): Stage {
         val stage = Stage().apply {
             applyExtendedOrDecoratedStyle(this)
             titleProperty().bind(I18n.binding(commonBundle, "configurator.dialog_title", title))
             owner?.let { initOwner(it) }
-            initModality(Modality.WINDOW_MODAL)
+            initModality(Modality.NONE)  // the main window stays usable while settings are open; the owner keeps the dialog on top
             isResizable = true
         }
 
@@ -231,6 +263,16 @@ open class BaseConfigurator(
         stage.sizeToScene()
         stage.minWidth = 360.0
         stage.minHeight = 260.0
+
+        // Open where the previous settings dialog was closed, as long as that spot is still on a screen
+        // (a monitor may have been disconnected); otherwise JavaFX centres it over the owner as before.
+        lastDialogPosition?.let { (x, y) ->
+            if (Screen.getScreensForRectangle(x, y, stage.minWidth, stage.minHeight).isNotEmpty()) {
+                stage.x = x
+                stage.y = y
+            }
+        }
+        stage.setOnHiding { lastDialogPosition = stage.x to stage.y }
 
         return stage
     }
