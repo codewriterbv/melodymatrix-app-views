@@ -53,6 +53,9 @@ class PianoConfiguration(
     /** Shows or hides solfège labels (Do, Re, Mi…) on white keys. */
     var pianoKeySolfegeVisible = SimpleBooleanProperty(false)
 
+    /** Shows the key labels only on the keys that are pressed, instead of on all keys. */
+    var pianoKeyNameOnlyWhenPressed = SimpleBooleanProperty(false)
+
     // Background settings
     /** Solid background color behind particles and keyboard. */
     var backgroundColor = SimpleObjectProperty(Color.BLACK)
@@ -246,6 +249,7 @@ class PianoConfiguration(
         settings.bindDouble(pianoKeyNameFontSize, registryKey("pianoKeyNameFontSize"))
         settings.bindBoolean(pianoKeyNameVisible, registryKey("pianoKeyNameVisible"))
         settings.bindBoolean(pianoKeySolfegeVisible, registryKey("pianoKeySolfegeVisible"))
+        settings.bindBoolean(pianoKeyNameOnlyWhenPressed, registryKey("pianoKeyNameOnlyWhenPressed"))
 
         settings.bindColor(backgroundColor, registryKey("backgroundColor"))
         settings.bindBoolean(backgroundImageEnabled, registryKey("backgroundImageEnabled"))

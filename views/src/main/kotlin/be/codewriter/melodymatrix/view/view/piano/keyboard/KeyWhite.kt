@@ -8,6 +8,9 @@ import javafx.animation.Interpolator
 import javafx.animation.KeyFrame
 import javafx.animation.KeyValue
 import javafx.animation.Timeline
+import javafx.beans.binding.BooleanBinding
+import javafx.beans.property.BooleanProperty
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.geometry.Pos
 import javafx.scene.control.Label
 import javafx.scene.layout.Region
@@ -52,6 +55,9 @@ class KeyWhite(
     var noteEventListener: NoteEventListener? = null
 
     private var pressed = false
+
+    /** Mirrors [pressed] so the label visibility can follow it. */
+    private val pressedProperty = SimpleBooleanProperty(false)
     private val key: Shape
     private val noteName: Label
     private var pressAnimation: Timeline? = null
@@ -139,7 +145,7 @@ class KeyWhite(
             textAlignment = TextAlignment.CENTER
             translateY = dims.whiteKeyHeight - 20
             translateX = 0.0
-            visibleProperty().bind(config.pianoKeyNameVisible)
+            visibleProperty().bind(labelVisible(config.pianoKeyNameVisible))
             textFillProperty().bind(config.pianoKeyNameColor)
         }
 
@@ -153,7 +159,7 @@ class KeyWhite(
             textAlignment = TextAlignment.CENTER
             translateY = dims.whiteKeyHeight - 36
             translateX = 0.0
-            visibleProperty().bind(config.pianoKeySolfegeVisible)
+            visibleProperty().bind(labelVisible(config.pianoKeySolfegeVisible))
             textFillProperty().bind(config.pianoKeyNameColor)
         }
 
@@ -189,6 +195,10 @@ class KeyWhite(
         }
     }
 
+    /** A label is shown when its style is on and, if configured, only while this key is pressed. */
+    private fun labelVisible(styleVisible: BooleanProperty): BooleanBinding =
+        styleVisible.and(config.pianoKeyNameOnlyWhenPressed.not().or(pressedProperty))
+
     override fun note(): Note {
         return note
     }
@@ -199,6 +209,7 @@ class KeyWhite(
 
     override fun update(pressed: Boolean) {
         this.pressed = pressed
+        pressedProperty.set(pressed)
         setColor()
         animatePress(pressed)
     }

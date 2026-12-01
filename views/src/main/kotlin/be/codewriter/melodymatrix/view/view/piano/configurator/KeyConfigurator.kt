@@ -2,6 +2,7 @@ package be.codewriter.melodymatrix.view.view.piano.configurator
 
 import be.codewriter.melodymatrix.view.component.TickerSlider
 import be.codewriter.melodymatrix.view.view.piano.data.PianoConfiguration
+import atlantafx.base.controls.ToggleSwitch
 import javafx.geometry.HorizontalDirection
 import javafx.scene.control.ColorPicker
 import javafx.scene.layout.HBox
@@ -69,6 +70,13 @@ class KeyConfigurator(config: PianoConfiguration) : BaseConfigurator() {
             labelPosition = HorizontalDirection.RIGHT
         }
 
+        val onlyWhenPressed = ToggleSwitch().apply {
+            textProperty().bind(enabledDisabledBinding(config.pianoKeyNameOnlyWhenPressed))
+            selectedProperty().bindBidirectional(config.pianoKeyNameOnlyWhenPressed)
+            labelPosition = HorizontalDirection.RIGHT
+            disableProperty().bind(config.pianoKeyNameVisible.not().and(config.pianoKeySolfegeVisible.not()))
+        }
+
         contentBox.children.addAll(
             sectionTitle("keyConfig.section.white_key"),
             twoLabeledControls("keyConfig.normal", whiteNormalColor, "keyConfig.active", whiteActiveColor),
@@ -83,6 +91,7 @@ class KeyConfigurator(config: PianoConfiguration) : BaseConfigurator() {
                     labeledControl("keyConfig.style_solfege", solfegeVisible)
                 )
             },
+            labeledControl("keyConfig.only_when_pressed", onlyWhenPressed),
             labeledControl("keyConfig.color", noteNameColor),
             labeledControl("keyConfig.font_size", noteNameFontSize)
         )
