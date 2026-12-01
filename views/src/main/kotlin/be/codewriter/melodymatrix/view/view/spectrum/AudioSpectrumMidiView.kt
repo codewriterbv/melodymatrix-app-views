@@ -414,8 +414,18 @@ class AudioSpectrumMidiView : MmxView() {
             val binEnd = (freqEnd / binHz).toInt().coerceIn(binStart, mags.size - 1)
 
             var peak = 0.0f
-            for (b in binStart..binEnd) {
-                if (mags[b] > peak) peak = mags[b]
+            if (binEnd == binStart) {
+                // At the low end a band is narrower than one FFT bin: interpolate between the neighbouring bins
+                // instead of drawing several identical blocks
+                val position = (freqStart + freqEnd) / 2.0 / binHz
+                val lower = position.toInt().coerceIn(0, mags.size - 1)
+                val upper = (lower + 1).coerceAtMost(mags.size - 1)
+                val fraction = (position - lower).coerceIn(0.0, 1.0).toFloat()
+                peak = mags[lower] * (1f - fraction) + mags[upper] * fraction
+            } else {
+                for (b in binStart..binEnd) {
+                    if (mags[b] > peak) peak = mags[b]
+                }
             }
 
             val amp = amplitudeToUnit(peak)
