@@ -34,11 +34,11 @@ class BarChartPlayedNotes(countLabel: ObservableStringValue) : ChartBase(), Char
         val xAxis = CategoryAxis()
         val yAxis = NumberAxis()
         yAxis.labelProperty().bind(countLabel)
+        // The default tick labels are barely readable on the dark background
+        listOf(xAxis, yAxis).forEach { it.style = "-fx-tick-label-fill: -color-fg-default;" }
 
         addChart(BarChart(xAxis, yAxis).apply {
             isLegendVisible = false
-            // The default tick labels are barely readable on the dark background
-            style = "-fx-tick-label-fill: -color-fg-default;"
             data.addAll(xyChartMainNotes)
         })
     }
