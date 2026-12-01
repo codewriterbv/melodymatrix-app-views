@@ -34,7 +34,7 @@ import kotlin.math.roundToInt
  * and labelled on the left side so the pitch range is easy to read.
  *
  * The bottom canvas draws the most recent [AudioSpectrumEvent] on a log-frequency X axis
- * (~40 Hz .. 16 kHz) and a dB-scaled Y axis (-70..0 dB) so both low-mid and high frequencies
+ * (~40 Hz .. 8 kHz) and a dB-scaled Y axis (-70..0 dB) so both low-mid and high frequencies
  * are readable simultaneously. Bars are aggregated into perceptually spaced bands and
  * peak-hold smoothed for stability.
  *
@@ -48,6 +48,8 @@ import kotlin.math.roundToInt
 class AudioSpectrumMidiView : MmxView() {
 
     override val fitToViewport: Boolean = true
+
+    override val usesAudioSpectrum: Boolean = true
 
     private val pianoRollCanvas = Canvas()
     private val spectrumCanvas = Canvas()
@@ -560,8 +562,8 @@ class AudioSpectrumMidiView : MmxView() {
         private const val SPECTRUM_BOTTOM_MARGIN: Double = 40.0
 
         private const val MIN_FREQ_DISPLAYED_HZ: Float = 40.0f
-        private const val MAX_FREQ_DISPLAYED_HZ: Float = 16_000.0f
-        private val FREQ_GRID_HZ = floatArrayOf(50f, 100f, 250f, 500f, 1000f, 2000f, 5000f, 10_000f)
+        private const val MAX_FREQ_DISPLAYED_HZ: Float = 8_000.0f
+        private val FREQ_GRID_HZ = floatArrayOf(50f, 100f, 250f, 500f, 1000f, 2000f, 5000f)
 
         /** Number of visual bars in the log-frequency display. */
         private const val SPECTRUM_BAND_COUNT: Int = 96

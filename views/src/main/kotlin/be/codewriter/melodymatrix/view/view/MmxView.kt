@@ -57,6 +57,14 @@ interface MmxViewSurface : MmxEventHandler {
         get() = 0
 
     /**
+     * True when the view reads `AUDIO_SPECTRUM` events. The host only has the audio analysed (a Fourier transform on
+     * a high-priority audio thread, plus the microphone when no sound is playing) while a view that says so is open,
+     * so leave this `false` unless the view really draws the spectrum.
+     */
+    val usesAudioSpectrum: Boolean
+        get() = false
+
+    /**
      * Settings panel [name] (e.g. `fireworks`) as a node that edits the live view settings, for the
      * video recorder, which shows it beside the view. `null` when the view has no such panel.
      */
