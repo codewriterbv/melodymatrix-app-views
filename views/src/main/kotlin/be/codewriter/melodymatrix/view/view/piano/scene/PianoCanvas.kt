@@ -310,15 +310,14 @@ class PianoCanvas(val config: PianoConfiguration) : Canvas() {
 
     /** Draws all explosion/fireworks particles from the given [AnimationState]. */
     private fun drawParticles(state: AnimationState) {
+        val savedAlpha = ctx.globalAlpha
         state.particlePositions.forEach { particle ->
-            ctx.fill = Color.color(
-                particle.color.red,
-                particle.color.green,
-                particle.color.blue,
-                particle.opacity
-            )
+            // The snapshot changes opacity each frame while RGB is constant for the life of a spark.
+            ctx.globalAlpha = savedAlpha * particle.opacity
+            ctx.fill = particleFillColor(particle.color)
             ctx.fillOval(particle.x, particle.y, particle.size, particle.size)
         }
+        ctx.globalAlpha = savedAlpha
     }
 
     /**
@@ -412,14 +411,10 @@ class PianoCanvas(val config: PianoConfiguration) : Canvas() {
      * @param opacity Overall opacity multiplier (0.0–1.0)
      */
     private fun drawSoftParticle(x: Double, y: Double, size: Double, color: Color, opacity: Double) {
-        val cloudLayers = listOf(
-            Triple(1.55, opacity * 0.16, 0.25),
-            Triple(1.25, opacity * 0.24, 0.16),
-            Triple(0.98, opacity * 0.34, 0.10),
-            Triple(0.78, opacity * 0.46, 0.05)
-        )
-
-        cloudLayers.forEachIndexed { idx, (scale, alpha, offsetFactor) ->
+        // Keep opacity in the gradient stops to preserve how overlapping layers blend.
+        val transparentStop = Stop(1.0, Color.color(color.red, color.green, color.blue, 0.0))
+        CLOUD_LAYERS.forEachIndexed { idx, (scale, alphaFactor, offsetFactor) ->
+            val alpha = opacity * alphaFactor
             val scaledSize = size * scale
             val offset = size * offsetFactor
             val xDrift = kotlin.math.sin((x + y) * 0.011 + idx) * size * 0.09
@@ -433,11 +428,7 @@ class PianoCanvas(val config: PianoConfiguration) : Canvas() {
                 scaledSize * 0.55,
                 false,
                 CycleMethod.NO_CYCLE,
-                listOf(
-                    Stop(0.0, Color.color(color.red, color.green, color.blue, (alpha * 1.05).coerceIn(0.0, 1.0))),
-                    Stop(0.45, Color.color(color.red, color.green, color.blue, (alpha * 0.45).coerceIn(0.0, 1.0))),
-                    Stop(1.0, Color.color(color.red, color.green, color.blue, 0.0))
-                )
+                cloudGradientStops(color, alpha, transparentStop)
             )
 
             ctx.fill = gradient
@@ -457,3 +448,22 @@ class PianoCanvas(val config: PianoConfiguration) : Canvas() {
         }
     }
 }
+
+private data class CloudLayer(val scale: Double, val alphaFactor: Double, val offsetFactor: Double)
+
+private val CLOUD_LAYERS = listOf(
+    CloudLayer(1.55, 0.16, 0.25),
+    CloudLayer(1.25, 0.24, 0.16),
+    CloudLayer(0.98, 0.34, 0.10),
+    CloudLayer(0.78, 0.46, 0.05)
+)
+
+// Particle opacity replaces the configured colour's alpha.
+internal fun particleFillColor(color: Color): Color =
+    if (color.isOpaque) color else Color.color(color.red, color.green, color.blue)
+
+internal fun cloudGradientStops(color: Color, alpha: Double, transparentStop: Stop): List<Stop> = listOf(
+    Stop(0.0, Color.color(color.red, color.green, color.blue, (alpha * 1.05).coerceIn(0.0, 1.0))),
+    Stop(0.45, Color.color(color.red, color.green, color.blue, (alpha * 0.45).coerceIn(0.0, 1.0))),
+    transparentStop
+)
