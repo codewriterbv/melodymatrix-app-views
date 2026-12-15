@@ -27,9 +27,10 @@ enum class SupportedLocale(
     PT(Locale.of("pt", "BR"), "Português (Brasil)"),
     JA(Locale.JAPANESE, "日本語"),
     ZH(Locale.of("zh", "CN"), "简体中文"),
-    PL(Locale.of("pl"), "Polski");
+    PL(Locale.of("pl"), "Polski"),
+    UK(Locale.of("uk"), "Українська");
 
-    /** Short language tag ("en", "nl", "fr", "de", "es", "it", "pt", "ja", "zh", "pl", "kk"). */
+    /** Short language tag ("en", "nl", "fr", "de", "es", "it", "pt", "ja", "zh", "pl", "kk", "uk"). */
     val tag: String get() = locale.language
 
     companion object {
