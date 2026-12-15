@@ -4,7 +4,7 @@ This project contains the Stage components that are used by the MelodyMatrix app
 JavaFX/Kotlin/Maven project as that is also what is used for the MelodyMatrix application itself. More information and a
 video are available on [https://melodymatrix.rocks/sources](https://melodymatrix.rocks/sources).
 
-![](docs/melodymatrix.png)
+![The MelodyMatrix application showing the piano with visual effects](docs/melodymatrix.png)
 
 What this project contains:
 
@@ -16,6 +16,20 @@ What this project doesn't contain:
 * MIDI communication
 * Loading, saving and storing recordings
 * All the other tools (to be) included in MelodyMatrix
+
+## Views
+
+| | |
+|:---:|:---:|
+| **Piano with visual effects**<br>![Piano with visual effects](docs/views/piano-effects.jpg) | **Piano (simple)**<br>![Piano (simple)](docs/views/piano-simple.jpg) |
+| **Guitar**<br>![Guitar](docs/views/guitar.jpg) | **Drum**<br>![Drum](docs/views/drum.jpg) |
+| **Chords**<br>![Chords](docs/views/chords.jpg) | **Chord relationship**<br>![Chord relationship](docs/views/chord-relations.jpg) |
+| **Circle of Fifths**<br>![Circle of Fifths](docs/views/circle-of-fifths.jpg) | **Treble and bass clef staff**<br>![Treble and bass clef staff](docs/views/learn-strip.jpg) |
+| **Sheet music: page**<br>![Sheet music: page](docs/views/sheetmusic.jpg) | **Sheet music: scrolling**<br>![Sheet music: scrolling](docs/views/staff.jpg) |
+| **Sheet music: 3D fly-over**<br>![Sheet music: 3D fly-over](docs/views/flyover.jpg) | **Audio spectrum + MIDI**<br>![Audio spectrum + MIDI](docs/views/audio-spectrum-midi.jpg) |
+| **Mood colors**<br>![Mood colors](docs/views/mood-color.jpg) | **Color patterns**<br>![Color patterns](docs/views/color-patterns.jpg) |
+| **Charts of the note distribution**<br>![Charts of the note distribution](docs/views/charts.jpg) | **LED strip**<br>![LED strip](docs/views/led-strip.jpg) |
+| **MIDI inspector**<br>![MIDI inspector](docs/views/midi.jpg) | **MIDI activity**<br>![MIDI activity](docs/views/midi-activity.jpg) |
 
 ## Requirements
 
@@ -52,7 +66,7 @@ The MelodyMatrix application uses `viewers-model` in its engine and `viewers` in
   ![](docs/testapplication.png)
 * You can adjust the speed of the "played" notes
 * Select one or more of the views to see the effect, for example the charts:
-  ![](docs/view-charts.png)
+  ![](docs/views/charts.jpg)
 
 ### Add an extra view
 
