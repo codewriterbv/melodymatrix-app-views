@@ -6,6 +6,7 @@ import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleDoubleProperty
 import javafx.beans.property.SimpleIntegerProperty
 import javafx.beans.property.SimpleObjectProperty
+import javafx.beans.property.SimpleStringProperty
 import javafx.scene.paint.Color
 
 /**
@@ -65,6 +66,12 @@ class PianoConfiguration(
 
     /** Selected background image preset. */
     var backgroundImage = SimpleObjectProperty(PianoBackgroundImage.ABSTRACT_1)
+
+    /**
+     * Path of an image file chosen by the user. When it is not empty (and the file can be read) it is shown
+     * instead of the [backgroundImage] preset; empty means "use the preset".
+     */
+    var backgroundCustomImagePath = SimpleStringProperty("")
 
     /** Background image opacity from 0.0 (transparent) to 1.0 (opaque). */
     var backgroundImageTransparency = SimpleDoubleProperty(1.0)
@@ -254,6 +261,7 @@ class PianoConfiguration(
         settings.bindColor(backgroundColor, registryKey("backgroundColor"))
         settings.bindBoolean(backgroundImageEnabled, registryKey("backgroundImageEnabled"))
         settings.bindEnum(backgroundImage, registryKey("backgroundImage"), PianoBackgroundImage::class.java)
+        settings.bindString(backgroundCustomImagePath, registryKey("backgroundCustomImagePath"))
         settings.bindDouble(backgroundImageTransparency, registryKey("backgroundImageTransparency"))
 
         settings.bindDouble(logoLeft, registryKey("logoLeft"))

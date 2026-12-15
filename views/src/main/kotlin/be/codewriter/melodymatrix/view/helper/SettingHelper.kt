@@ -6,6 +6,7 @@ import javafx.beans.property.DoubleProperty
 import javafx.beans.property.IntegerProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.Property
+import javafx.beans.property.StringProperty
 import javafx.application.Platform
 import javafx.scene.paint.Color
 import java.lang.ref.Cleaner
@@ -57,6 +58,12 @@ interface SettingHelper : SettingStorage {
         property.set(getBoolean(key, property.get()))
         property.addListener { _, _, newValue -> putBoolean(key, newValue) }
         listenWeakly(property, key) { value -> value.toBooleanStrictOrNull() }
+    }
+
+    fun bindString(property: StringProperty, key: String) {
+        property.set(get(key))
+        property.addListener { _, _, newValue -> put(key, newValue ?: "") }
+        listenWeakly(property, key) { value -> value }
     }
 
     fun bindInt(property: IntegerProperty, key: String) {

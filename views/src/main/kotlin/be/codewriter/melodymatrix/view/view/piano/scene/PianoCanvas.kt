@@ -9,7 +9,7 @@ import be.codewriter.melodymatrix.view.view.piano.animation.AnimationCalculator
 import be.codewriter.melodymatrix.view.view.piano.animation.AnimationState
 import be.codewriter.melodymatrix.view.view.piano.animation.NoteBlockConfig
 import be.codewriter.melodymatrix.view.view.piano.animation.NoteBlockData
-import be.codewriter.melodymatrix.view.view.piano.data.PianoBackgroundImage
+import be.codewriter.melodymatrix.view.view.piano.data.CustomBackgroundImage
 import be.codewriter.melodymatrix.view.view.piano.data.PianoConfiguration
 import javafx.animation.AnimationTimer
 import javafx.geometry.Point2D
@@ -48,7 +48,7 @@ class PianoCanvas(val config: PianoConfiguration) : Canvas() {
 
     // Cached images to avoid recreating them every frame
     private var cachedBackgroundImage: Image? = null
-    private var cachedBackgroundImageKey: PianoBackgroundImage? = null
+    private var cachedBackgroundImageKey: String? = null
     private var cachedLogoImage: Image? = null
     private var cachedLogoWidth: Double = -1.0
 
@@ -60,6 +60,10 @@ class PianoCanvas(val config: PianoConfiguration) : Canvas() {
 
         // Invalidate cached background image when the source changes
         config.backgroundImage.addListener { _, _, _ ->
+            cachedBackgroundImage = null
+            cachedBackgroundImageKey = null
+        }
+        config.backgroundCustomImagePath.addListener { _, _, _ ->
             cachedBackgroundImage = null
             cachedBackgroundImageKey = null
         }
@@ -276,10 +280,16 @@ class PianoCanvas(val config: PianoConfiguration) : Canvas() {
 
         // Background image
         if (config.backgroundImageEnabled.value) {
-            val bgKey = config.backgroundImage.value
+            // The image of the user wins over the preset; when it cannot be read the preset is shown, and the
+            // key keeps that result so a missing file is not looked up again every frame.
+            val customPath = config.backgroundCustomImagePath.value
+            val bgKey = if (customPath.isNotBlank()) "custom:$customPath" else "preset:${config.backgroundImage.value.name}"
             if (cachedBackgroundImage == null || cachedBackgroundImageKey != bgKey) {
                 cachedBackgroundImageKey = bgKey
-                cachedBackgroundImage = Image(bgKey.file, PIANO_WIDTH, PIANO_BACKGROUND_HEIGHT, false, true)
+                cachedBackgroundImage =
+                    customPath.takeIf { it.isNotBlank() }
+                        ?.let { CustomBackgroundImage.load(it, PIANO_WIDTH, PIANO_BACKGROUND_HEIGHT) }
+                        ?: Image(config.backgroundImage.value.file, PIANO_WIDTH, PIANO_BACKGROUND_HEIGHT, false, true)
             }
             val savedAlpha = ctx.globalAlpha
             ctx.globalAlpha = config.backgroundImageTransparency.value

@@ -8,6 +8,14 @@ import be.codewriter.melodymatrix.view.view.piano.PianoWithEffectsView.Companion
 import be.codewriter.melodymatrix.view.view.piano.data.PianoBackgroundImage
 import be.codewriter.melodymatrix.view.view.piano.data.PianoConfiguration
 import javafx.beans.binding.Bindings
+import java.io.File
+import javafx.stage.FileChooser
+import javafx.scene.layout.HBox
+import javafx.scene.control.Label
+import javafx.scene.control.Button
+import javafx.geometry.Pos
+import be.codewriter.melodymatrix.view.view.piano.data.CustomBackgroundImage
+import be.codewriter.melodymatrix.view.i18n.I18n
 import javafx.geometry.HorizontalDirection
 import javafx.geometry.Insets
 import javafx.scene.Cursor
@@ -45,7 +53,10 @@ class ImageConfigurator(config: PianoConfiguration, licenseStatus: LicenseStatus
                     arcWidth = 4.0
                     arcHeight = 4.0
                     strokeProperty().bind(
-                        Bindings.`when`(config.backgroundImage.isEqualTo(backgroundImage))
+                        Bindings.`when`(
+                            config.backgroundImage.isEqualTo(backgroundImage)
+                                .and(config.backgroundCustomImagePath.isEmpty)
+                        )
                             .then(Color.web("#4fc3f7"))
                             .otherwise(Color.TRANSPARENT)
                     )
@@ -54,11 +65,45 @@ class ImageConfigurator(config: PianoConfiguration, licenseStatus: LicenseStatus
                     cursor = Cursor.HAND
                     padding = Insets(2.0)
                     setOnMouseClicked {
+                        // choosing a preset means: not the image of the user (any more)
+                        config.backgroundCustomImagePath.value = ""
                         config.backgroundImage.value = backgroundImage
                     }
                 }
                 children.add(cell)
             }
+        }
+        val customImageName = Label().apply {
+            textProperty().bind(config.backgroundCustomImagePath.map { path ->
+                if (path.isNullOrBlank()) "" else File(path).name
+            })
+            maxWidth = 260.0
+        }
+        val chooseCustomImage = Button().apply {
+            textProperty().bind(I18n.binding(labelBundle, "imageConfig.custom_choose"))
+            disableProperty().bind(config.backgroundImageEnabled.not())
+            setOnAction {
+                val chooser = FileChooser().apply {
+                    title = I18n.get(labelBundle, "imageConfig.custom_title")
+                    extensionFilters.add(
+                        FileChooser.ExtensionFilter(
+                            I18n.get(labelBundle, "imageConfig.custom_filter"),
+                            CustomBackgroundImage.EXTENSIONS.map { "*.$it" }
+                        )
+                    )
+                    val current = File(config.backgroundCustomImagePath.value.orEmpty()).parentFile
+                    initialDirectory = current?.takeIf { it.isDirectory } ?: File(System.getProperty("user.home"))
+                }
+                chooser.showOpenDialog(scene?.window)?.let { config.backgroundCustomImagePath.value = it.absolutePath }
+            }
+        }
+        val removeCustomImage = Button().apply {
+            textProperty().bind(I18n.binding(labelBundle, "imageConfig.custom_remove"))
+            disableProperty().bind(config.backgroundCustomImagePath.isEmpty)
+            setOnAction { config.backgroundCustomImagePath.value = "" }
+        }
+        val customImagePane = HBox(8.0, chooseCustomImage, removeCustomImage, customImageName).apply {
+            alignment = Pos.CENTER_LEFT
         }
         val imageTransparency = TickerSlider().apply {
             min = 0.1
@@ -118,6 +163,7 @@ class ImageConfigurator(config: PianoConfiguration, licenseStatus: LicenseStatus
             sectionTitle("imageConfig.section.background"),
             backgroundImageVisible,
             labeledControl("imageConfig.selection", imageSelectionPane),
+            labeledControl("imageConfig.custom", customImagePane),
             labeledControl("imageConfig.transparency", imageTransparency),
             sectionTitle("imageConfig.section.logo"),
             labeledControl("imageConfig.visible", logoVisible),

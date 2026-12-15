@@ -73,4 +73,19 @@ class SettingHelperTest {
         storage.bindBoolean(SimpleBooleanProperty(true), "flag")
         storage.bindDouble(SimpleDoubleProperty(1.0), "size")
     }
+
+    @Test
+    fun `a bound string is read from the storage and written back`() {
+        val storage = InMemoryStorage()
+        storage.values["key"] = "/pictures/stage.jpg"
+        val property = javafx.beans.property.SimpleStringProperty("")
+
+        storage.bindString(property, "key")
+        assertEquals("/pictures/stage.jpg", property.get())
+
+        property.set("")
+        assertEquals("", storage.values["key"])
+        property.set("/pictures/other.png")
+        assertEquals("/pictures/other.png", storage.values["key"])
+    }
 }
