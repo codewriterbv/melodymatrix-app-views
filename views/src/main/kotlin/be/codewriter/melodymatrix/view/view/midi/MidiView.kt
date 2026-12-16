@@ -154,6 +154,8 @@ class MidiView : MmxView() {
             )
         }
         VBox.setVgrow(table, Priority.ALWAYS)
+        // Keeps the columns readable in a narrow dock: the view then scrolls sideways.
+        tablePanel.minWidth = TABLE_MIN_WIDTH
 
         val midiInfo = GridPane().apply {
             hgap = 10.0
@@ -411,6 +413,8 @@ class MidiView : MmxView() {
         override val bundleBaseName = "i18n/view/midi"
         override fun getViewImagePath(): String = "/view/midi.png"
         override fun getViewIcon(): Ikon = FontAwesomeSolid.LIST
+
+        private const val TABLE_MIN_WIDTH = 300.0
         private val logger: Logger = LogManager.getLogger(MidiView::class.java.name)
         private val bundle by lazy { I18n.registerBundle(bundleBaseName, bundleClassLoader) }
     }

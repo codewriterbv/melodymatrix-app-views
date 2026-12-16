@@ -25,6 +25,7 @@ import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.Label
 import javafx.scene.control.ProgressBar
+import javafx.scene.control.ScrollPane
 import javafx.scene.control.SplitPane
 import javafx.scene.control.Tooltip
 import javafx.scene.layout.*
@@ -116,11 +117,20 @@ class MidiActivityView : MmxView() {
             panel(binding("panel.active_notes"), withEmptyHint(activeNotes)),
             panel(binding("panel.controllers"), withEmptyHint(controllers)),
             panel(binding("panel.pitch_bend"), pitchBendMeter())
-        ).apply { minWidth = SIDE_PANEL_MIN_WIDTH }
+        )
+        // The panels have a fixed height, so a low dock must scroll them: a SplitPane centres an item that
+        // does not fit, which draws it over the tiles above.
+        val sideScroll = ScrollPane(sidePanel).apply {
+            isFitToWidth = true
+            hbarPolicy = ScrollPane.ScrollBarPolicy.NEVER
+            minWidth = SIDE_PANEL_MIN_WIDTH
+            minHeight = 0.0
+            style = "-fx-background: transparent; -fx-background-color: transparent; -fx-padding: 0;"
+        }
 
         feedPanel.minWidth = FEED_MIN_WIDTH
         // The user can drag the divider to give the controller names or the event feed more room.
-        val body = SplitPane(feedPanel, sidePanel).apply {
+        val body = SplitPane(feedPanel, sideScroll).apply {
             setDividerPositions(DIVIDER_POSITION)
             style = "-fx-background-color: transparent; -fx-padding: 0;"
             skinProperty().addListener { _, _, _ ->
