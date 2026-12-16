@@ -3,6 +3,8 @@ package be.codewriter.melodymatrix.view.view.piano
 import be.codewriter.melodymatrix.view.data.SettingStorage
 import be.codewriter.melodymatrix.view.helper.SettingHelper
 import be.codewriter.melodymatrix.view.license.LicenseStatus
+import be.codewriter.melodymatrix.view.view.piano.keyboard.Key
+import be.codewriter.melodymatrix.view.view.piano.keyboard.KeyBlack
 import be.codewriter.melodymatrix.view.view.piano.keyboard.KeyWhite
 import javafx.application.Platform
 import javafx.scene.Node
@@ -26,6 +28,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 /**
  * The "Piano Keys" settings of both piano views, operated the way the user does: through the button in the top bar
@@ -102,6 +105,20 @@ class PianoKeySettingsTest {
         mouse(MouseEvent.MOUSE_RELEASED, keys[0])
 
         assertEquals(listOf("+C3", "-C3", "+D3", "-D3", "+C3", "-C3"), notes)
+    }
+
+    @Test
+    fun `a key that was played looks like before`() = onFx {
+        val keys = all(PianoSimpleView(InMemorySettings()).rootNode)
+        listOf(keys.filterIsInstance<KeyWhite>().first(), keys.filterIsInstance<KeyBlack>().first()).forEach { key ->
+            fun colors() = all(key as Node).filterIsInstance<Shape>().map { it.fill }
+
+            val before = colors()
+            (key as Key).update(true)
+            assertNotEquals(before, colors(), "pressed")
+            (key as Key).update(false)
+            assertEquals(before, colors(), "released")
+        }
     }
 
     private fun checkKeySettings(prefix: String, settings: InMemorySettings, view: () -> Node) = onFx {

@@ -10,15 +10,18 @@ import javafx.animation.Timeline
 import javafx.beans.binding.BooleanBinding
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleDoubleProperty
 import javafx.geometry.Pos
 import javafx.scene.control.Label
 import javafx.scene.layout.Region
 import javafx.scene.paint.Color
+import javafx.scene.paint.CycleMethod
+import javafx.scene.paint.LinearGradient
+import javafx.scene.paint.Stop
 import javafx.scene.shape.Rectangle
 import javafx.scene.shape.Shape
 import javafx.scene.text.Font
 import javafx.scene.text.TextAlignment
-import javafx.scene.transform.Rotate
 import javafx.util.Duration
 
 /**
@@ -29,7 +32,9 @@ import javafx.util.Duration
  * left cutout only, right cutout only, both, or none for the edge keys.
  *
  * Fill colour switches between [PianoConfiguration.pianoWhiteKeyColor] and
- * [PianoConfiguration.pianoWhiteKeyActiveColor] when the key is pressed.
+ * [PianoConfiguration.pianoWhiteKeyActiveColor] when the key is pressed. Along the bottom the front edge of the key is
+ * seen, like on [KeyBlack]: a pressed key goes down, so less of it is visible. [PianoConfiguration.pianoWhiteKeyDepth]
+ * sets its height, with 0 giving flat keys.
  * An optional note-name label is displayed at the bottom of the key.
  *
  * @param config Observable configuration for colours and label visibility
@@ -58,34 +63,14 @@ class KeyWhite(
     private val key: Shape
     private val noteName: Label
     private var pressAnimation: Timeline? = null
-    private val sideShadowLeft = Rectangle(2.2, dims.whiteKeyHeight).apply {
-        fill = Color.BLACK
-        opacity = 0.0
-        translateX = 0.0
-    }
-    private val sideShadowRight = Rectangle(2.2, dims.whiteKeyHeight).apply {
-        fill = Color.BLACK
-        opacity = 0.0
-        translateX = dims.whiteKeyWidth - width
-    }
-    private val frontShadow = Rectangle(dims.whiteKeyWidth, 9.0).apply {
-        fill = Color.BLACK
-        opacity = 0.0
-        translateY = dims.whiteKeyHeight - height
-    }
-    private val topHighlight = Rectangle(dims.whiteKeyWidth - 1.0, 7.0).apply {
-        fill = Color.WHITE
-        opacity = 0.20
+
+    /** Visible height of the front edge. */
+    private val frontHeight = SimpleDoubleProperty()
+    private val front = Rectangle(dims.whiteKeyWidth - 1.0, 0.0).apply {
         translateX = 0.5
-        translateY = 0.8
+        yProperty().bind(frontHeight.negate().add(dims.whiteKeyHeight - 0.5))
+        heightProperty().bind(frontHeight)
     }
-    private val pressRotate = Rotate(
-        0.0,
-        dims.whiteKeyWidth / 2.0,
-        0.0,
-        0.0,
-        Rotate.X_AXIS
-    )
 
     init {
         val type = note.mainNote.pianoKeyType
@@ -135,7 +120,6 @@ class KeyWhite(
         }
 
         key.apply {
-            fill = config.pianoWhiteKeyColor.value
             strokeWidth = 0.5
             stroke = Color.BLACK
         }
@@ -147,7 +131,7 @@ class KeyWhite(
             font = Font.font(config.pianoKeyNameFontSize.value)
             alignment = Pos.CENTER
             textAlignment = TextAlignment.CENTER
-            translateY = dims.whiteKeyHeight - 20
+            translateYProperty().bind(frontHeight.negate().add(dims.whiteKeyHeight - LABEL_BOTTOM))
             translateX = 0.0
             visibleProperty().bind(labelVisible(config.pianoKeyNameVisible))
             textFillProperty().bind(config.pianoKeyNameColor)
@@ -161,19 +145,20 @@ class KeyWhite(
             font = Font.font(config.pianoKeyNameFontSize.value)
             alignment = Pos.CENTER
             textAlignment = TextAlignment.CENTER
-            translateY = dims.whiteKeyHeight - 36
+            translateYProperty().bind(frontHeight.negate().add(dims.whiteKeyHeight - LABEL_BOTTOM - LABEL_LINE))
             translateX = 0.0
             visibleProperty().bind(labelVisible(config.pianoKeySolfegeVisible))
             textFillProperty().bind(config.pianoKeyNameColor)
         }
 
-        children.addAll(key, topHighlight, sideShadowLeft, sideShadowRight, frontShadow, solfegeLabel, noteName)
-        transforms.add(pressRotate)
+        children.addAll(key, front, solfegeLabel, noteName)
+        frontHeight.set(targetFrontHeight())
+        setColor()
 
         config.pianoWhiteKeyColor.addListener { _, _, _ -> setColor() }
         config.pianoWhiteKeyActiveColor.addListener { _, _, _ -> setColor() }
         // Re-apply current visual intensities immediately when depth slider changes.
-        config.pianoWhiteKeyDepth.addListener { _, _, _ -> animatePress(this.pressed) }
+        config.pianoWhiteKeyDepth.addListener { _, _, _ -> animatePress() }
         // Update label font size when the slider changes.
         config.pianoKeyNameFontSize.addListener { _, _, newSize ->
             noteName.font = Font.font(newSize.toDouble())
@@ -197,63 +182,48 @@ class KeyWhite(
         this.pressed = pressed
         pressedProperty.set(pressed)
         setColor()
-        animatePress(pressed)
+        animatePress()
     }
 
     /**
-     * Applies the correct fill colour based on the current pressed state and configuration.
+     * Applies the correct colours based on the current pressed state and configuration.
      */
     private fun setColor() {
-        if (pressed) {
-            key.fill = config.pianoWhiteKeyActiveColor.value
-        } else {
-            key.fill = config.pianoWhiteKeyColor.value
-        }
+        val color = if (pressed) config.pianoWhiteKeyActiveColor.value else config.pianoWhiteKeyColor.value
+        key.fill = color
+
+        // The front is in the shade; on a near-black key only a lighter shade can be seen
+        val shade = if (color.brightness < 0.25) Color.WHITE else Color.BLACK
+        front.fill = LinearGradient(
+            0.0, 0.0, 0.0, 1.0, true, CycleMethod.NO_CYCLE,
+            Stop(0.0, color.interpolate(shade, 0.28)), Stop(1.0, color.interpolate(shade, 0.12))
+        )
     }
 
-    /**
-     * Animates the key with a top-hinged rotation and stronger shading cues to emphasize depth.
-     */
-    private fun animatePress(pressed: Boolean) {
+    private fun targetFrontHeight(): Double {
+        val full = dims.whiteKeyHeight * FRONT_RATIO * config.pianoWhiteKeyDepth.value.coerceIn(0.0, 2.0)
+        return if (pressed) full * PRESSED_FRONT_RATIO else full
+    }
+
+    private fun animatePress() {
         pressAnimation?.stop()
-        val depth = config.pianoWhiteKeyDepth.value.coerceIn(0.0, 2.0)
-
-        val targetAngle = if (pressed) -10.0 * depth else 0.0
-        val leftShadowOpacity = if (pressed) 0.30 * depth else 0.0
-        val rightShadowOpacity = if (pressed) 0.22 * depth else 0.0
-        val frontShadowOpacity = if (pressed) 0.26 * depth else 0.0
-        val topHighlightOpacity = if (pressed) (0.20 - (0.12 * depth)).coerceIn(0.04, 0.20) else 0.20
-
         pressAnimation = Timeline(
             KeyFrame(
-                if (pressed) Duration.millis(55.0) else Duration.millis(130.0),
-                KeyValue(
-                    pressRotate.angleProperty(),
-                    targetAngle,
-                    if (pressed) Interpolator.EASE_OUT else Interpolator.EASE_BOTH
-                ),
-                KeyValue(
-                    sideShadowLeft.opacityProperty(),
-                    leftShadowOpacity,
-                    if (pressed) Interpolator.EASE_OUT else Interpolator.EASE_BOTH
-                ),
-                KeyValue(
-                    sideShadowRight.opacityProperty(),
-                    rightShadowOpacity,
-                    if (pressed) Interpolator.EASE_OUT else Interpolator.EASE_BOTH
-                ),
-                KeyValue(
-                    frontShadow.opacityProperty(),
-                    frontShadowOpacity,
-                    if (pressed) Interpolator.EASE_OUT else Interpolator.EASE_BOTH
-                ),
-                KeyValue(
-                    topHighlight.opacityProperty(),
-                    topHighlightOpacity,
-                    if (pressed) Interpolator.EASE_OUT else Interpolator.EASE_BOTH
-                )
+                Duration.millis(if (pressed) 40.0 else 110.0),
+                KeyValue(frontHeight, targetFrontHeight(), Interpolator.EASE_OUT)
             )
-        )
-        pressAnimation?.play()
+        ).apply { play() }
+    }
+
+    private companion object {
+        /** Height of the front edge of a key at depth 1, as part of the key height. */
+        const val FRONT_RATIO = 0.05
+
+        /** How much of the front edge is still seen on a pressed key. */
+        const val PRESSED_FRONT_RATIO = 0.3
+
+        /** Distance of the top of the lowest label to the front edge, and between the two labels. */
+        const val LABEL_BOTTOM = 18.0
+        const val LABEL_LINE = 16.0
     }
 }
