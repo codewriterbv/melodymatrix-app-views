@@ -8,6 +8,8 @@ import be.codewriter.melodymatrix.view.view.piano.data.PianoConfiguration
 import javafx.geometry.Point2D
 import javafx.geometry.Rectangle2D
 import javafx.scene.Node
+import javafx.scene.input.MouseButton
+import javafx.scene.input.MouseEvent
 import javafx.scene.layout.Pane
 
 /**
@@ -43,8 +45,7 @@ class KeyboardView private constructor(
      * Assign this from the host view to route key-click interactions to the engine without creating
      * a compile-time dependency on engine types inside the viewer module.
      *
-     * The property can be set or cleared at any time; the lambda captured by each [Key]
-     * reads the current value on every invocation, so late assignment works correctly.
+     * The property can be set or cleared at any time.
      */
     var noteEventListener: NoteEventListener = NoteEventListener { _, _ -> }
 
@@ -87,13 +88,11 @@ class KeyboardView private constructor(
             if (note.mainNote.isSharp) {
                 val x = previousWhiteKeyX + dims.whiteKeyWidth - (dims.blackKeyWidth / 2)
                 val key = KeyBlack(config, note, x, dims)
-                key.noteEventListener = NoteEventListener { n, isOn -> noteEventListener.onNote(n, isOn) }
                 keys[note] = key
                 blackKeyNodes.add(key to x)
             } else {
                 val x = counterWhiteKeys * dims.whiteKeyWidth
-                val key = KeyWhite(config, note, x, dims)
-                key.noteEventListener = NoteEventListener { n, isOn -> noteEventListener.onNote(n, isOn) }
+                val key = KeyWhite(config, note, x, dims, first = note == notes.first(), last = note == notes.last())
                 keys[note] = key
                 addUINode(key, x)
                 counterWhiteKeys++
@@ -103,6 +102,37 @@ class KeyboardView private constructor(
 
         // Add black keys after all white keys so they sit on top in z-order.
         blackKeyNodes.forEach { (key, x) -> addUINode(key, x) }
+
+        // The mouse is handled here and not per key: while the button is held down, JavaFX sends all events to the
+        // node where it was pressed, and sliding over the keys has to play each of them.
+        addEventHandler(MouseEvent.MOUSE_PRESSED) { slideTo(it) }
+        addEventHandler(MouseEvent.MOUSE_DRAGGED) { slideTo(it) }
+        addEventHandler(MouseEvent.MOUSE_RELEASED) { press(null) }
+    }
+
+    /** The key held down with the mouse. */
+    private var mouseKey: Key? = null
+
+    private fun slideTo(event: MouseEvent) {
+        if (event.button != MouseButton.PRIMARY) return
+        press(generateSequence(event.pickResult.intersectedNode) { it.parent }
+            .filterIsInstance<Key>()
+            // not a key of another keyboard the pointer was dragged to
+            .firstOrNull { keys[it.note()] === it })
+    }
+
+    /** Releases the key held with the mouse, if it is another one than [key], and presses [key]. */
+    private fun press(key: Key?) {
+        if (key === mouseKey) return
+        mouseKey?.let {
+            it.update(false)
+            noteEventListener.onNote(it.note(), false)
+        }
+        mouseKey = key
+        key?.let {
+            it.update(true)
+            noteEventListener.onNote(it.note(), true)
+        }
     }
 
     /**

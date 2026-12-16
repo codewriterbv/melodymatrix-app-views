@@ -1,7 +1,6 @@
 package be.codewriter.melodymatrix.view.view.piano.keyboard
 
 import be.codewriter.melodymatrix.view.definition.Note
-import be.codewriter.melodymatrix.view.event.NoteEventListener
 import be.codewriter.melodymatrix.view.view.piano.data.PianoConfiguration
 import javafx.animation.Interpolator
 import javafx.animation.KeyFrame
@@ -34,12 +33,6 @@ class KeyBlack(
     val x: Double,
     val dims: KeyDimensions
 ) : Region(), Key {
-
-    /**
-     * Optional listener that is notified when this key is pressed or released via mouse interaction.
-     * Set by [KeyboardView]; the viewer module never references engine types directly.
-     */
-    var noteEventListener: NoteEventListener? = null
 
     private var key: Rectangle = Rectangle(dims.blackKeyWidth, dims.blackKeyHeight).apply {
         fill = config.pianoBlackKeyColor.value
@@ -98,24 +91,6 @@ class KeyBlack(
 
         // Re-apply current visual intensities immediately when depth slider changes.
         config.pianoBlackKeyDepth.addListener { _, _, _ -> animatePress(this.pressed) }
-
-        // Mouse interaction: give immediate visual feedback and fire the note listener.
-        setOnMousePressed {
-            update(true)
-            noteEventListener?.onNote(note, true)
-        }
-        setOnMouseReleased {
-            update(false)
-            noteEventListener?.onNote(note, false)
-        }
-        // Send NOTE_OFF if the mouse leaves the key while the button is still held,
-        // so notes never get stuck.
-        setOnMouseExited { event ->
-            if (event.isPrimaryButtonDown) {
-                update(false)
-                noteEventListener?.onNote(note, false)
-            }
-        }
     }
 
     /**

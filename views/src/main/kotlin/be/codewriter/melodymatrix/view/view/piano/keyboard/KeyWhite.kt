@@ -2,7 +2,6 @@ package be.codewriter.melodymatrix.view.view.piano.keyboard
 
 import be.codewriter.melodymatrix.view.definition.Note
 import be.codewriter.melodymatrix.view.definition.PianoKeyType
-import be.codewriter.melodymatrix.view.event.NoteEventListener
 import be.codewriter.melodymatrix.view.view.piano.data.PianoConfiguration
 import javafx.animation.Interpolator
 import javafx.animation.KeyFrame
@@ -45,14 +44,12 @@ class KeyWhite(
     val config: PianoConfiguration,
     val note: Note,
     val x: Double,
-    val dims: KeyDimensions
+    val dims: KeyDimensions,
+    /** Whether this is the lowest key of the keyboard: nothing is cut out on its left. */
+    first: Boolean = false,
+    /** Whether this is the highest key of the keyboard: nothing is cut out on its right. */
+    last: Boolean = false
 ) : Key, Region() {
-
-    /**
-     * Optional listener that is notified when this key is pressed or released via mouse interaction.
-     * Set by [KeyboardView]; the viewer module never references engine types directly.
-     */
-    var noteEventListener: NoteEventListener? = null
 
     private var pressed = false
 
@@ -91,8 +88,15 @@ class KeyWhite(
     )
 
     init {
-        val cutOutType =
-            if (note == Note.A0) PianoKeyType.RIGHT else if (note == Note.C8) PianoKeyType.NONE else note.mainNote.pianoKeyType
+        val type = note.mainNote.pianoKeyType
+        val hasLeft = !first && (type == PianoKeyType.LEFT || type == PianoKeyType.BOTH)
+        val hasRight = !last && (type == PianoKeyType.RIGHT || type == PianoKeyType.BOTH)
+        val cutOutType = when {
+            hasLeft && hasRight -> PianoKeyType.BOTH
+            hasLeft -> PianoKeyType.LEFT
+            hasRight -> PianoKeyType.RIGHT
+            else -> PianoKeyType.NONE
+        }
 
         val cutoutBlackWidth = dims.whiteKeyWidth / 5
         val cutoutBlackHeight = dims.blackKeyHeight
@@ -125,7 +129,7 @@ class KeyWhite(
             }
 
             PianoKeyType.SHARP -> {
-                // Should not end up here...
+                // Black keys are KeyBlack
                 key = Rectangle()
             }
         }
@@ -174,24 +178,6 @@ class KeyWhite(
         config.pianoKeyNameFontSize.addListener { _, _, newSize ->
             noteName.font = Font.font(newSize.toDouble())
             solfegeLabel.font = Font.font(newSize.toDouble())
-        }
-
-        // Mouse interaction: give immediate visual feedback and fire the note listener.
-        setOnMousePressed {
-            update(true)
-            noteEventListener?.onNote(note, true)
-        }
-        setOnMouseReleased {
-            update(false)
-            noteEventListener?.onNote(note, false)
-        }
-        // Send NOTE_OFF if the mouse leaves the key while the button is still held,
-        // so notes never get stuck.
-        setOnMouseExited { event ->
-            if (event.isPrimaryButtonDown) {
-                update(false)
-                noteEventListener?.onNote(note, false)
-            }
         }
     }
 

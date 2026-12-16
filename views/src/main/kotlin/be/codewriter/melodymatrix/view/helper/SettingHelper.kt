@@ -55,9 +55,10 @@ interface SettingHelper : SettingStorage {
     fun putColor(key: String, value: Color) = put(key, value.toString())
 
     fun bindBoolean(property: BooleanProperty, key: String) {
-        property.set(getBoolean(key, property.get()))
+        val initial = property.get()
+        property.set(getBoolean(key, initial))
         property.addListener { _, _, newValue -> putBoolean(key, newValue) }
-        listenWeakly(property, key) { value -> value.toBooleanStrictOrNull() }
+        listenWeakly(property, key) { value -> if (value.isEmpty()) initial else value.toBooleanStrictOrNull() }
     }
 
     fun bindString(property: StringProperty, key: String) {

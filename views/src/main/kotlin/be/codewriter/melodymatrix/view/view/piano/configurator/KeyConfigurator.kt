@@ -53,8 +53,8 @@ class KeyConfigurator(config: PianoConfiguration) : BaseConfigurator() {
             disableProperty().bind(config.pianoKeyNameVisible.not())
         }
         val noteNameFontSize = TickerSlider().apply {
-            min = 6.0
-            max = 18.0
+            min = 5.0
+            max = 13.0
             majorTickUnit = 2.0
             minorTickCount = 1
             adaptiveTicks = false
