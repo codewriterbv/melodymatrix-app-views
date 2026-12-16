@@ -46,6 +46,10 @@ open class BaseConfigurator(
         /** Top-left corner of the settings dialog that was closed last (screen coordinates), shared by all views. */
         private var lastDialogPosition: Pair<Double, Double>? = null
 
+        private val dialogStylesheet: String by lazy {
+            BaseConfigurator::class.java.getResource("/css/settings-dialog.css")!!.toExternalForm()
+        }
+
         /** Bundle for all piano configurator strings. */
         internal val pianoBundle: BundleRef = I18n.registerBundle("i18n/view/piano")
 
@@ -260,6 +264,7 @@ open class BaseConfigurator(
         val dragStrip = createModalContent(title) { stage.close() }
         installManualWindowDrag(stage, dragStrip)
         stage.scene = Scene(this)
+        stage.scene.stylesheets.add(dialogStylesheet)
         stage.sizeToScene()
         stage.minWidth = 360.0
         stage.minHeight = 260.0

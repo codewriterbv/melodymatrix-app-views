@@ -1,0 +1,10 @@
+/* Sliders that are easy to grab. The Nord theme's handle is a bar of only 8 x 20px: make it 16 x 26px,
+   with an equally high click area around the line. The visible line stays 8px high. */
+.slider:horizontal > .thumb {
+    -fx-padding: 13px 8px 13px 8px;
+}
+
+.slider:horizontal > .track {
+    -fx-padding: 13px 0 13px 0;
+    -fx-background-insets: 0, 9px 0 9px 0;
+}

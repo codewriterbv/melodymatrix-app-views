@@ -127,12 +127,12 @@ class ImageConfigurator(config: PianoConfiguration, licenseStatus: LicenseStatus
         val logoWidth = TickerSlider().apply {
             min = 200.0
             max = PIANO_WIDTH - 100.0
-            majorTickUnit = 1.0
+            isSnapToTicks = false
             valueProperty().bindBidirectional(config.logoWidth)
         }
         val logoLeft = TickerSlider().apply {
             min = 0.0
-            majorTickUnit = 1.0
+            isSnapToTicks = false
             maxProperty().bind(Bindings.subtract(PIANO_WIDTH, logoWidth.valueProperty()))
             maxProperty().addListener { _, _, newVal ->
                 if (value > newVal.toDouble()) {
@@ -143,7 +143,7 @@ class ImageConfigurator(config: PianoConfiguration, licenseStatus: LicenseStatus
         }
         val logoTop = TickerSlider().apply {
             min = 0.0
-            majorTickUnit = 1.0
+            isSnapToTicks = false
             val imageAspectRatio = 164.0 / 796.0
             maxProperty().bind(
                 Bindings.subtract(
