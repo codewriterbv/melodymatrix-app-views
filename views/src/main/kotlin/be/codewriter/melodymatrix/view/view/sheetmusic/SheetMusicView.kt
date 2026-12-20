@@ -132,6 +132,12 @@ class SheetMusicView(settings: SettingHelper? = null) : MmxView() {
         )
     }
 
+    /** Title, subtitle and composer of a loaded score: hidden by default (see [applyTextVisibility]). */
+    private val showTitle: BooleanProperty = SimpleBooleanProperty(false)
+
+    /** Chord symbols of a loaded score: hidden by default (see [applyTextVisibility]). */
+    private val showChordSymbols: BooleanProperty = SimpleBooleanProperty(false)
+
     private var rebuildPending = false
 
     private lateinit var toolbar: SheetSettingsPane
@@ -152,6 +158,11 @@ class SheetMusicView(settings: SettingHelper? = null) : MmxView() {
             .color("sheet.label.highlightColor", highlightColor, "highlightColor")
             .section("sheet.section.layout")
             .toggle("sheet.label.showCursor", showCursor, "showCursor")
+            .toggle("sheet.label.showTitle", showTitle, "showTitle")
+            .toggle("sheet.label.showChordSymbols", showChordSymbols, "showChordSymbols")
+        showTitle.addListener { _, _, _ -> applyTextVisibility() }
+        showChordSymbols.addListener { _, _, _ -> applyTextVisibility() }
+        applyTextVisibility()
         displayMode.addListener { _, _, _ -> updatePlayback() }
         showCursor.addListener { _, _, _ -> updatePlayback() }
         highlightColor.addListener { _, _, color -> sheet.noteHighlights().replaceAll { _, _ -> color } }
@@ -181,6 +192,15 @@ class SheetMusicView(settings: SettingHelper? = null) : MmxView() {
         timeBeats.addListener(rebuildListener)
         timeBeatType.addListener(rebuildListener)
         keyFifths.addListener(rebuildListener)
+    }
+
+    /** Shows or hides the title block and the chord symbols of the score according to the settings. */
+    private fun applyTextVisibility() {
+        val hidden = sheet.hiddenTextCategoriesProperty()
+        val titleCategories = listOf(MarkingCategory.TITLE, MarkingCategory.SUBTITLE, MarkingCategory.CREATOR)
+        if (showTitle.get()) hidden.removeAll(titleCategories) else titleCategories.forEach { if (it !in hidden) hidden.add(it) }
+        if (showChordSymbols.get()) hidden.remove(MarkingCategory.CHORD_SYMBOL)
+        else if (MarkingCategory.CHORD_SYMBOL !in hidden) hidden.add(MarkingCategory.CHORD_SYMBOL)
     }
 
     private fun buildToolbarItems(): Array<HBox> {
