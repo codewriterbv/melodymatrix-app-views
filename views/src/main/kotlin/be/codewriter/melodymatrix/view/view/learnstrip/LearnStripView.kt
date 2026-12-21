@@ -17,7 +17,7 @@ import be.codewriter.melodymatrix.view.view.sheet.SheetSettingsPane
 import com.sheetmusic4j.core.model.MusicElement
 import com.sheetmusic4j.core.model.Score
 import com.sheetmusic4j.engraving.layout.NoteAnchor
-import com.sheetmusic4j.fxviewer.StripSheetView
+import com.sheetmusic4j.fxviewer.view.StripSheetView
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.geometry.Insets

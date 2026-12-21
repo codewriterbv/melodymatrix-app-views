@@ -51,7 +51,7 @@ object SheetMusicAdapter {
     private fun staffFor(midi: Int): Int = if (midi >= TREBLE_MIN_MIDI) 1 else 2
 
     /**
-     * Result of building a reference-staff snippet: the [Score] to hand to a [SheetView][com.sheetmusic4j.fxviewer.SheetView],
+     * Result of building a reference-staff snippet: the [Score] to hand to a [SheetView][com.sheetmusic4j.fxviewer.view.SheetView],
      * plus a map from every app [Note] shown to the sheetmusic4j [SmNote] instance that
      * carries it (usable as an identity-keyed highlight map key).
      */

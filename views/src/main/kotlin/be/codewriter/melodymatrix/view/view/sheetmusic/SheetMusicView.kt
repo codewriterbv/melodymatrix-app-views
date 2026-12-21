@@ -24,7 +24,7 @@ import be.codewriter.melodymatrix.view.view.sheet.SheetSettingsPane
 import com.sheetmusic4j.core.model.MusicElement
 import com.sheetmusic4j.core.model.Score
 import com.sheetmusic4j.engraving.glyph.MarkingCategory
-import com.sheetmusic4j.fxviewer.SheetView
+import com.sheetmusic4j.fxviewer.view.SheetView
 import javafx.animation.AnimationTimer
 import javafx.application.Platform
 import javafx.beans.property.BooleanProperty

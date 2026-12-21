@@ -16,7 +16,7 @@ import be.codewriter.melodymatrix.view.view.MmxView
 import be.codewriter.melodymatrix.view.view.MmxViewMetadata
 import be.codewriter.melodymatrix.view.view.sheet.SheetMusicAdapter
 import com.sheetmusic4j.engraving.glyph.MarkingCategory
-import com.sheetmusic4j.fxviewer.SheetView
+import com.sheetmusic4j.fxviewer.view.SheetView
 import javafx.application.Platform
 import javafx.beans.value.ChangeListener
 import javafx.beans.value.WeakChangeListener

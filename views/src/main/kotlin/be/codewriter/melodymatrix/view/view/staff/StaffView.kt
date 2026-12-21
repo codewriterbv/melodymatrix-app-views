@@ -14,7 +14,7 @@ import be.codewriter.melodymatrix.view.view.sheet.SheetMusicAdapter
 import com.sheetmusic4j.core.model.Accidental
 import com.sheetmusic4j.core.model.Note as SmNote
 import com.sheetmusic4j.engraving.glyph.MarkingCategory
-import com.sheetmusic4j.fxviewer.SheetView
+import com.sheetmusic4j.fxviewer.view.SheetView
 import javafx.application.Platform
 import javafx.scene.paint.Color
 
